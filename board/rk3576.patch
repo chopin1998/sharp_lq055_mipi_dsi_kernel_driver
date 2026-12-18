@@ -1,0 +1,29 @@
+--- a/drivers/gpu/drm/rockchip/dw-mipi-dsi2-rockchip.c
++++ b/drivers/gpu/drm/rockchip/dw-mipi-dsi2-rockchip.c
+@@ -522,6 +522,9 @@
+ 	struct rockchip_crtc_state *s = to_rockchip_crtc_state(encoder->crtc->state);
+ 	struct drm_crtc *new_crtc;
+ 	struct drm_crtc_state *new_crtc_state = NULL;
++	bool drain_video = of_device_is_compatible(dsi2->dev->of_node,
++						  "rockchip,rk3576-mipi-dsi2") &&
++			   !dw_mipi_dsi2_is_cmd_mode(dsi2);
+ 	int output_if;
+ 
+ 	new_crtc = dw_mipi_dsi2_get_new_crtc(dsi2, old_state);
+@@ -536,10 +539,15 @@
+ 			drm_panel_disable(dsi2->panel);
+ 	}
+ 
+-	rockchip_drm_crtc_standby(encoder->crtc, 1);
++	/* RK3576 video mode needs a live IPI frame boundary to enter command mode. */
++	if (!drain_video)
++		rockchip_drm_crtc_standby(encoder->crtc, 1);
+ 
+ 	dw_mipi_dsi2_disable(dsi2);
+ 
++	if (drain_video)
++		rockchip_drm_crtc_standby(encoder->crtc, 1);
++
+ 	if (!new_crtc_state || !new_crtc_state->self_refresh_active) {
+ 		if (dsi2->panel)
+ 			drm_panel_unprepare(dsi2->panel);

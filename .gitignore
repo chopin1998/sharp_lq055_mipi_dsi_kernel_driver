@@ -1,0 +1,6 @@
+/build/
+/adapter-local
+.history/
+*.kicad_prl
+*.lck
+*-backups/

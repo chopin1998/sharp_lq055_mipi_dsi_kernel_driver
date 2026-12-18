@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Include last in myd-lr3576j-gk.dts. No bootloader panel takeover.
+&route_dsi { status = "disabled"; };
+&gt911 { status = "disabled"; };
+&backlight {
+	pwms = <&pwm0_2ch_0 0 50000 0>;
+	default-brightness-level = <0>;
+};
+&dsi { rockchip,lane-rate = <860>; };
+&dsi_panel {
+	compatible = "sharp,lq055t3sx02z";
+	vddi-gpios = <&gpio0 12 0>;
+	bias-gpios = <&gpio2 30 0>;
+	reset-gpios = <&gpio2 31 1>;
+	/delete-property/ power-supply;
+	/delete-property/ panel-init-sequence;
+	/delete-property/ panel-exit-sequence;
+	/delete-property/ dsi,flags;
+	/delete-property/ dsi,lanes;
+	/delete-property/ dsi,format;
+	/delete-property/ width-mm;
+	/delete-property/ height-mm;
+	/delete-property/ reset-delay-ms;
+	/delete-property/ enable-delay-ms;
+	/delete-property/ prepare-delay-ms;
+	/delete-property/ unprepare-delay-ms;
+	/delete-property/ disable-delay-ms;
+	/delete-node/ display-timings;
+};
+// Give idle VP0 a working clock for VOP power-domain shutdown.
+// HDMI's encoder selects the HDMI PHY PLL when the output becomes active.
+&vp0 {
+	assigned-clocks = <&cru DCLK_VP0>;
+	assigned-clock-parents = <&cru DCLK_VP0_SRC>;
+};

@@ -1,0 +1,5 @@
+(version 1)
+(rule "DSI"
+ (condition "A.NetName == '/D?_*' || A.NetName == '/CLK_*'")
+ (constraint length (min 28.930mm) (opt 28.960mm) (max 28.990mm))
+ (constraint skew (max 0.02mm) (within_diff_pairs)))

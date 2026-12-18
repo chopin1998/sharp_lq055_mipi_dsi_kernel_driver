@@ -1,0 +1,45 @@
+﻿位号,规格,封装,立创,页面库存快照,链接,MPN,装配
+C1,10u/25V,Capacitor_SMD:C_0603_1608Metric,C96446,,https://product.samsungsem.com/mlcc/CL10A106MA8NRN.do,CL10A106MA8NRNC,装
+C19,10u/10V,Capacitor_SMD:C_0603_1608Metric,C85713,,https://product.samsungsem.com/mlcc/CL10A106MP8NNN.do,CL10A106MP8NNNC,装
+C2,10u/25V,Capacitor_SMD:C_0603_1608Metric,C96446,,https://product.samsungsem.com/mlcc/CL10A106MA8NRN.do,CL10A106MA8NRNC,装
+C20,100n/16V,Capacitor_SMD:C_0603_1608Metric,,,,,装
+C22,10u/10V,Capacitor_SMD:C_0603_1608Metric,C85713,,https://product.samsungsem.com/mlcc/CL10A106MP8NNN.do,CL10A106MP8NNNC,装
+C23,100n/16V,Capacitor_SMD:C_0603_1608Metric,,,,,装
+C24,10u/25V,Capacitor_SMD:C_0603_1608Metric,C96446,,https://product.samsungsem.com/mlcc/CL10A106MA8NRN.do,CL10A106MA8NRNC,装
+C25,220n,Capacitor_SMD:C_0603_1608Metric,,,,,装
+C26,4u7/50V,Capacitor_SMD:C_1206_3216Metric,C12881,,https://product.samsungsem.com/mlcc/CL31A475KBHNNN.do,CL31A475KBHNNNE,装
+C29,10u/25V,Capacitor_SMD:C_0603_1608Metric,C96446,,https://product.samsungsem.com/mlcc/CL10A106MA8NRN.do,CL10A106MA8NRNC,装
+C3,100n,Capacitor_SMD:C_0603_1608Metric,,,,,装
+C30,220n,Capacitor_SMD:C_0603_1608Metric,,,,,装
+C31,4u7/50V,Capacitor_SMD:C_1206_3216Metric,C12881,,https://product.samsungsem.com/mlcc/CL31A475KBHNNN.do,CL31A475KBHNNNE,装
+C34,47u/10V,Capacitor_SMD:C_1206_3216Metric,C96123,,https://product.samsungsem.com/mlcc/CL31A476MPHNNN.do,CL31A476MPHNNNE,装
+C35,47u/10V,Capacitor_SMD:C_1206_3216Metric,C96123,,https://product.samsungsem.com/mlcc/CL31A476MPHNNN.do,CL31A476MPHNNNE,装
+C36,10u/25V,Capacitor_SMD:C_0603_1608Metric,C96446,,https://product.samsungsem.com/mlcc/CL10A106MA8NRN.do,CL10A106MA8NRNC,DNP
+C37,10u/25V,Capacitor_SMD:C_0603_1608Metric,C96446,,https://product.samsungsem.com/mlcc/CL10A106MA8NRN.do,CL10A106MA8NRNC,DNP
+C4,100n,Capacitor_SMD:C_0603_1608Metric,,,,,装
+C5,22u/10V,Capacitor_SMD:C_0603_1608Metric,C2991799,,https://product.samsungsem.com/mlcc/CL10A226MPMNUB.do,CL10A226MPMNUBE,装
+C6,47u/10V,Capacitor_SMD:C_1206_3216Metric,C96123,,https://product.samsungsem.com/mlcc/CL31A476MPHNNN.do,CL31A476MPHNNNE,装
+C7,10u/25V,Capacitor_SMD:C_0603_1608Metric,C96446,,https://product.samsungsem.com/mlcc/CL10A106MA8NRN.do,CL10A106MA8NRNC,装
+D3,DSK16,DSI:MDD_DSK16_SOD-123FL,C48676,116139,https://item.szlcsc.com/49684.html,,装
+D4,DSK16,DSI:MDD_DSK16_SOD-123FL,C48676,116139,https://item.szlcsc.com/49684.html,,装
+H1,NPTH 2.50,MountingHole:MountingHole_2.5mm,,,,,装
+H2,NPTH 2.50,MountingHole:MountingHole_2.5mm,,,,,装
+H3,NPTH 2.50,MountingHole:MountingHole_2.5mm,,,,,装
+J1,FPC-0.5FX-30PWBH20,DSI:XUNPU_FPC-0.5FX-30PWBH20,C3446017,1889,https://item.szlcsc.com/4012013.html,,装
+J2,AFE03-S39FMA-1H,DSI:JS_AFE03-S39FMA-1H,C262546,4974,https://item.szlcsc.com/253855.html,,装
+J3,SM06B-GHS-TB(LF)(SN),Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal,C133065,,https://www.lcsc.com/product-detail/C133065.html,,装
+L1,2u2,Inductor_SMD:L_Changjiang_FNR4030S,C167869,22759,https://item.szlcsc.com/179252.html,,装
+L3,22u,Inductor_SMD:L_Changjiang_FNR4030S,C167883,,https://item.szlcsc.com/179266.html,FNR4030S220MT,装
+L4,22u,Inductor_SMD:L_Changjiang_FNR4030S,C167883,,https://item.szlcsc.com/179266.html,FNR4030S220MT,装
+R1,4k7,Resistor_SMD:R_0603_1608Metric,,,,,装
+R16,10R/1%,Resistor_SMD:R_0603_1608Metric,,,,,装
+R17,10R/1%,Resistor_SMD:R_0603_1608Metric,,,,,装
+R2,10k,Resistor_SMD:R_0603_1608Metric,,,,,装
+R3,10k,Resistor_SMD:R_0603_1608Metric,,,,,装
+R4,47k,Resistor_SMD:R_0603_1608Metric,,,,,装
+R5,4k7,Resistor_SMD:R_0603_1608Metric,,,,,装
+U1,TLV75518PDBVR,Package_TO_SOT_SMD:SOT-23-5_HandSoldering,C2877863,1393,https://item.szlcsc.com/3086475.html,,装
+U2,TPS65132WRVCR,Package_DFN_QFN:Texas_RVC0020A_WQFN-20-1EP_3x4mm_P0.5mm_EP1.6x2.6mm,C2876379,52,https://item.szlcsc.com/3084991.html,,装
+U5,TPS61165DBVR,Package_TO_SOT_SMD:SOT-23-6_Handsoldering,C58756,16408,https://item.szlcsc.com/59801.html,,装
+U6,TPS61165DBVR,Package_TO_SOT_SMD:SOT-23-6_Handsoldering,C58756,16408,https://item.szlcsc.com/59801.html,,装
+U7,SN74LVC1G08DBVR,Package_TO_SOT_SMD:SOT-23-5_HandSoldering,C7666,202317,https://item.szlcsc.com/8143.html,,装
