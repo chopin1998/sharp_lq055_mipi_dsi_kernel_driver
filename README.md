@@ -61,6 +61,45 @@ sha256sum -c SHA256SUMS
 
 脚本默认从 `~/Build/rk3576_kernel` 取 SDK。目录结构相同时用 `K` 指定 SDK 根目录，也可以分别设置 `KERNEL_SRC`、`KERNEL_OUT` 和 `CROSS_COMPILE`。脚本只编译外部模块，生成 `build/panel-sharp-lq055.ko`。内核补丁和设备树需要在 BSP 里单独构建。
 
+## 用 SSH 开关屏幕
+
+板子放在桌上，鼠标键盘都可以拔掉。从电脑上直接跑这三条命令，关屏后 SSH 和桌面会话都还在。
+
+```sh
+ssh marco@myd-lr3576-debian.local screenctl off     # 关闭 DSI、面板供电和背光
+ssh marco@myd-lr3576-debian.local screenctl on      # 重新握手，恢复 1920×1080 横屏
+ssh marco@myd-lr3576-debian.local screenctl status  # 查看 DSI 和背光 PWM
+```
+
+已经登录开发板时，直接用 `screenctl off`、`screenctl on` 或 `screenctl status`。第一次安装，在开发板的仓库根目录执行：
+
+```sh
+sudo install -m 755 scripts/screenctl /usr/local/bin/screenctl
+screenctl status
+```
+
+[screenctl](scripts/screenctl) 按这台板子的 XFCE/X11 配置编写。用登录桌面的用户运行，脚本通过 `xrandr` 控制 `:0` 上的 `DSI-1`，唤醒时向左旋转 90°。其他显示器正在输出时，脚本会拒绝切换。检查 PWM 需要能用 `sudo -n cat /sys/kernel/debug/pwm` 免交互读取内核状态。
+
+## 用 /sys 调亮度
+
+屏幕亮着时，在板上执行下面的命令。这块板的亮度范围是 **0–255**，面板每次重新握手点亮时，驱动都会设回 **11**。
+
+```sh
+bl=/sys/class/backlight/backlight
+cat "$bl/max_brightness"      # 最大值
+cat "$bl/brightness"          # 当前设定值
+echo 9  | sudo tee "$bl/brightness"  # 调暗一点
+echo 11 | sudo tee "$bl/brightness"  # 恢复默认亮度
+```
+
+亮度档位通过设备树查表映射到 PWM。实机从 11 调到 9，高电平时间从 4901 ns 降到 4705 ns，周期都是 50000 ns。
+
+写入 `0` 只熄灭背光，面板仍在接收画面。要连面板一起关，用 `screenctl off`。关屏后 `brightness` 可能仍显示 11，这是保留的设定值。此时看 `screenctl status`，实际关屏时会看到：
+
+```text
+off | DSI-1 disabled | bl_power=4 | PWM duty=0ns | brightness setting=11/255
+```
+
 ## 板上调试
 
 偏置芯片地址为 `0x3e`，寄存器 `00 / 01 / 03` 的预期值依次为 `12 / 10 / 43`（十六进制）。退出休眠后，驱动最多读三次 DCS `0x0A`，接受 `0x98` 或 `0x9c`。关闭面板前先关背光。空板调试时可用模块参数 `bench=1` 禁止自动点灯。
@@ -70,8 +109,6 @@ sudo dmesg | grep panel-sharp
 cat /sys/class/backlight/backlight/{brightness,bl_power}
 sudo cat /sys/kernel/debug/pwm
 ```
-
-这块板上的 PWM 周期为 50000 ns，初始高电平时间为 4901 ns。
 
 ---
 

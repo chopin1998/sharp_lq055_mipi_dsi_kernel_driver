@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# MYD-LR3576 + Sharp LQ055, run as the XFCE desktop user over SSH.
+set -euo pipefail
+export DISPLAY=:0 XAUTHORITY="$HOME/.Xauthority" LC_ALL=C
+action=${1:-status}
+case "$action" in
+    on|off|status) ;;
+    *) echo "Usage: screenctl [on|off|status]" >&2; exit 2 ;;
+esac
+
+exec 9>"/run/user/$UID/sharp-screen.lock"
+flock -w 10 9 || { echo "Display busy" >&2; exit 1; }
+connectors=(/sys/class/drm/card*-DSI-1)
+panel=${connectors[0]}
+light=/sys/class/backlight/backlight
+[[ -r "$panel/enabled" && -r "$light/bl_power" ]] || {
+    echo "DSI-1 or backlight missing" >&2
+    exit 1
+}
+
+if [[ "$action" != status ]]; then
+    layout=$(xrandr --current)
+    if grep -Eq '^[^ ]+ connected (primary )?[0-9]+x' <<<"$(grep -v '^DSI-1 ' <<<"$layout")"; then
+        echo "Another output is active. This profile requires DSI-1 alone." >&2
+        exit 1
+    fi
+    if [[ "$action" == off ]]; then
+        # Keep the X desktop size while DRM powers down the panel and LEDs.
+        xrandr --fb 1920x1080 --output DSI-1 --off
+    else
+        # The panel driver verifies bias and DCS before enabling the LEDs.
+        xrandr --fb 1920x1080 --output DSI-1 --mode 1080x1920 --rotate left
+    fi
+    sleep 0.5
+fi
+
+state=$(<"$panel/enabled")
+power=$(<"$light/bl_power")
+brightness=$(<"$light/brightness")
+duty=$(sudo -n cat /sys/kernel/debug/pwm | awk '/[(]backlight / {for(i=1;i<=NF;i++) if ($i=="duty:") print $(i+1)}')
+[[ "$duty" =~ ^[0-9]+$ ]] || { echo "Cannot verify backlight PWM" >&2; exit 1; }
+result=unknown
+if [[ "$state" == disabled && "$power" == 4 && "$duty" == 0 ]]; then
+    result=off
+elif [[ "$state" == enabled && "$power" == 0 && "$duty" -gt 0 ]]; then
+    result=on
+fi
+echo "$result | DSI-1 $state | bl_power=$power | PWM duty=${duty}ns | brightness setting=$brightness/255"
+if [[ "$result" == unknown || ( "$action" != status && "$result" != "$action" ) ]]; then
+    echo "Unexpected panel/backlight state. Check sudo dmesg | grep panel-sharp" >&2
+    exit 1
+fi
