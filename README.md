@@ -61,28 +61,39 @@ sha256sum -c SHA256SUMS
 
 脚本默认从 `~/Build/rk3576_kernel` 取 SDK。目录结构相同时用 `K` 指定 SDK 根目录，也可以分别设置 `KERNEL_SRC`、`KERNEL_OUT` 和 `CROSS_COMPILE`。脚本只编译外部模块，生成 `build/panel-sharp-lq055.ko`。内核补丁和设备树需要在 BSP 里单独构建。
 
-## 用 SSH 开关屏幕
+## SSH 开关屏和调亮度
 
-板子放在桌上，鼠标键盘都可以拔掉。从电脑上直接跑这三条命令，关屏后 SSH 和桌面会话都还在。
-
-```sh
-ssh marco@myd-lr3576-debian.local screenctl off     # 关闭 DSI、面板供电和背光
-ssh marco@myd-lr3576-debian.local screenctl on      # 重新握手，恢复 1920×1080 横屏
-ssh marco@myd-lr3576-debian.local screenctl status  # 查看 DSI 和背光 PWM
-```
-
-已经登录开发板时，直接用 `screenctl off`、`screenctl on` 或 `screenctl status`。第一次安装，在开发板的仓库根目录执行：
+在开发板的仓库根目录安装或更新 [screenctl](scripts/screenctl)：
 
 ```sh
 sudo install -m 755 scripts/screenctl /usr/local/bin/screenctl
-screenctl status
 ```
 
-[screenctl](scripts/screenctl) 按这台板子的 XFCE/X11 配置编写。用登录桌面的用户运行，脚本通过 `xrandr` 控制 `:0` 上的 `DSI-1`，唤醒时向左旋转 90°。其他显示器正在输出时，脚本会拒绝切换。检查 PWM 需要能用 `sudo -n cat /sys/kernel/debug/pwm` 免交互读取内核状态。
+用登录 XFCE 的用户连上 SSH，就能直接控制屏幕。
+
+```sh
+screenctl brightness 9    # 调到 9 档
+screenctl brightness      # 输出 9，方便脚本读取
+screenctl off             # 记住当前档位，关 DSI、面板供电和背光
+screenctl on              # 恢复 1920×1080 横屏和 9 档亮度
+screenctl status          # 查看面板、电源和 PWM 状态
+```
+
+也可以在电脑上一条命令调亮度：
+
+```sh
+ssh marco@myd-lr3576-debian.local screenctl brightness 11
+```
+
+亮屏时可设 **0–255**。设成 0 会保留视频输出，背光熄灭。若关屏前设的是 0，唤醒后也会恢复到 0，用 `screenctl brightness 11` 就能点亮。
+
+关屏时脚本从 sysfs 读取实际设定值，存到 `/run/user/$UID/sharp-screen.brightness`。直接写 sysfs 改过的亮度也会记住。关屏期间可查询上次的档位，修改前请先唤醒。同一桌面会话内断开 SSH 再连接仍有效，重启后回到驱动初始值。唤醒时驱动先以 11 档点亮，随后脚本恢复上次的值。
+
+脚本使用 XFCE/X11 的 `:0` 和 `DSI-1`，通过 `xrandr` 向左旋转 90°。其他显示器正在输出时会拒绝开关屏。当前用户需要能通过 `sudo -n` 用 `cat` 读取 `/sys/kernel/debug/pwm`、用 `tee` 写入 `/sys/class/backlight/backlight/brightness`。
 
 ## 用 /sys 调亮度
 
-屏幕亮着时，在板上执行下面的命令。这块板的亮度范围是 **0–255**，面板每次重新握手点亮时，驱动都会设回 **11**。
+屏幕亮着时，在板上执行下面的命令。直接写 sysfs 也能调亮度。
 
 ```sh
 bl=/sys/class/backlight/backlight
