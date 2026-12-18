@@ -1,29 +1,64 @@
-# Sharp LQ055T3SX02Z MIPI DSI 面板驱动
+# 60 块包邮的夏普屏，接上 300 块捡漏的 RK3576
 
-适用于 MYIR MYD-LR3576J-GK J5 转接板。已验证的系统为 6.12.69-myir-gk-dyn1 #5，四通道 RGB888，1080×1920，约 60.05 Hz。设备树兼容串为 `sharp,lq055t3sx02z`。
+**Sharp LQ055 × MYIR MYD-LR3576**　/　1920 × 1080　/　60 Hz　/　Debian + XFCE
 
-## 构建
+屏幕 60 块，还包邮。RK3576 开发板 300 块捡的。两件大头加起来 **360 块**，转接板、排线和支架另算。
 
-在项目目录运行以下命令。默认使用本机已编译的 `~/Build/rk3576_kernel`，可用 K 指定其他 SDK 根目录，或分别指定 KERNEL_SRC、KERNEL_OUT、CROSS_COMPILE。
+买回来往桌上一摆，屏幕拖着一条 39 针的软排线，板上留了个 30 针的 J5。中间差的这一小段，最后画了一块 PCB，写了个 Linux 驱动，顺手把屏幕也立了起来。
+
+[看原理图](hardware/sharp_lq055t3sx02z/sharp_lq055t3sx02z.pdf) · [打开 KiCad 工程](hardware/sharp_lq055t3sx02z/sharp_lq055t3sx02z.kicad_pro) · [下载 FreeCAD 支架](mechanical/Sharp-Split-18.FCStd?raw=true) · [读面板驱动](panel-sharp-lq055.c)
+
+## 从 J5 到屏幕
+
+```text
+RK3576 ── J5 ── 30P FFC ── J1 [ 转接板 ] J2 ── 39P FPC ── Sharp LQ055
+                              │
+                              ├── TPS65132W  正负偏压
+                              └── 双路 LED 背光
+```
+
+图像走四条 MIPI DSI 数据通道，RGB888。屏幕天生是竖的，原生 1080 × 1920，实机跑到 60.05 Hz。装到板子上横着用，在 XFCE 里向左转 90°，正好一块 1080p 小桌面。
+
+开机时，驱动先读 I²C4 上的偏置芯片，再趁视频流还没开始，问屏幕要一次电源状态。这是实机启动日志里的两行。
+
+```text
+DCS power ret=1 mode=0x98
+bias and panel verified, backlight 11
+```
+
+两边都应答、状态符合预期，驱动才会在显示开启序列完成后点亮背光。初始亮度是 11/255，内核报告的 PWM 占空比约 9.8%。拔屏场景还没实测。
+
+**第一次接屏前**，先看[转接板说明](hardware/sharp_lq055t3sx02z/README.md)，核对排线触点方向和正负偏压。TPS65132W 需要预先配置，驱动只读寄存器。焊板时可以下载[交互式 BOM](hardware/sharp_lq055t3sx02z/bom/ibom.html) 在浏览器里打开。
+
+## 一根 50 mm 排线决定了支架的样子
+
+想把屏往板子里收一点，又得给 J5 边上那根白排线留个弯。最后选了 **105° 倾角、屏下沿内移 18 mm** 的版本。两条支臂直接固定在开发板上，排线外侧有个能单拆的弧形护罩，换线时不用把屏揭下来。
+
+[Sharp-Split-18.FCStd](mechanical/Sharp-Split-18.FCStd) 里，打开 `00 尺寸与试装调节` 就能改尺寸。要打印的零件是屏框、左臂、右臂和排线罩，编号从 `01` 到 `03B`。开发板、转接板和紧固件都放在同一个装配里，方便对位置。支架已做模型检查，排线弯曲余量和热熔铜柱松紧还待实物试装。
+
+## 编译驱动
+
+实机用的是 MYIR 的 `6.12.69-myir-gk-dyn1 #5` 内核，面板按 Sharp LQ055T3SX02Z 的时序驱动，设备树兼容串为 `sharp,lq055t3sx02z`。
+
+| 文件 | 用途 |
+| --- | --- |
+| [panel-sharp-lq055.c](panel-sharp-lq055.c) | 上下电时序、DSI 初始化、屏幕握手和背光控制 |
+| [board/sharp.dtsi](board/sharp.dtsi) | 在 `myd-lr3576j-gk.dts` 末尾引入，配置 DSI、PWM、GPIO 和 VP0 时钟 |
+| [board/rk3576.patch](board/rk3576.patch) | 调整 RK3576 DSI 主机停流顺序，实机的 #5 内核已包含此补丁 |
+| [verified/panel-sharp-lq055.ko](verified/panel-sharp-lq055.ko) | 在上述内核上重启验证过的模块 |
+
+准备好对应内核的源码、构建输出和 ARM64 交叉工具链，在仓库根目录运行以下命令。
 
 ```sh
 sha256sum -c SHA256SUMS
 ./build.sh
 ```
 
-新模块输出到 `build/panel-sharp-lq055.ko`。原板重启验证过的文件保存在 `verified/panel-sharp-lq055.ko`。构建路径会影响调试信息。板上模块位于 `/lib/modules/6.12.69-myir-gk-dyn1/extra/panel-sharp-lq055.ko`，旧版备份在 `/root/sharp-rev2-backup.ko`。
+脚本默认从 `~/Build/rk3576_kernel` 取 SDK。目录结构相同时用 `K` 指定 SDK 根目录，也可以分别设置 `KERNEL_SRC`、`KERNEL_OUT` 和 `CROSS_COMPILE`。脚本只编译外部模块，生成 `build/panel-sharp-lq055.ko`。内核补丁和设备树需要在 BSP 里单独构建。
 
-## 板级依赖
+## 板上调试
 
-- `board/sharp.dtsi` 在 MYIR 的 myd-lr3576j-gk.dts 末尾包含，配置 DSI、PWM、电源 GPIO 和 VP0 时钟。
-- `board/rk3576.patch` 是 #5 内核已应用的 DSI 主机停流顺序补丁。构建脚本只编译外部面板模块。
-- 转接板 TPS65132W 的 EEPROM 需预先配置。驱动只读 I²C4 地址 0x3e 的寄存器 00、01、03，依次要求 12、10、43（十六进制）。
-
-## 背光与验证
-
-退出休眠后、视频启动前读取 DCS 0x0A，最多三次，接受 0x98 或 0x9c。偏置配置和面板应答均通过，且显示开启序列发送成功后，背光设为 11/255。禁用面板时先关背光。模块参数 bench=1 禁止自动开灯。
-
-本板重启读到 0x98，PWM 周期 50000 ns，占空时间 4901 ns。未做拔屏测试。面板原生分辨率为 1080×1920，开发板的 XFCE 显示配置为 DSI-1 向左旋转 90°，桌面尺寸为 1920×1080。可在板端检查以下项目。
+偏置芯片地址为 `0x3e`，寄存器 `00 / 01 / 03` 的预期值依次为 `12 / 10 / 43`（十六进制）。退出休眠后，驱动最多读三次 DCS `0x0A`，接受 `0x98` 或 `0x9c`。关闭面板前先关背光。空板调试时可用模块参数 `bench=1` 禁止自动点灯。
 
 ```sh
 sudo dmesg | grep panel-sharp
@@ -31,12 +66,8 @@ cat /sys/class/backlight/backlight/{brightness,bl_power}
 sudo cat /sys/kernel/debug/pwm
 ```
 
-## J5 转接板
+这块板上的 PWM 周期为 50000 ns，初始高电平时间为 4901 ns。
 
-[KiCad 工程](hardware/sharp_lq055t3sx02z/sharp_lq055t3sx02z.kicad_pro) · [原理图 PDF](hardware/sharp_lq055t3sx02z/sharp_lq055t3sx02z.pdf) · [转接板说明](hardware/sharp_lq055t3sx02z/README.md) · [交互式 BOM](hardware/sharp_lq055t3sx02z/bom/ibom.html)
+---
 
-仓库内的 hardware 目录保存提交时的设计快照。开发机上的 adapter-local 链接指向同级 kicad_proj 下的原工程。原工程修改后可在仓库根目录执行以下命令更新快照，再通过 git diff 核对改动。原工程删除的文件需要单独核对。
-
-```sh
-rsync -a --exclude=.history --exclude='*.kicad_prl' --exclude='*.lck' --exclude='*-backups/' adapter-local/ hardware/sharp_lq055t3sx02z/
-```
+面板驱动采用 GPL-2.0-only。FreeCAD 支架源文件已公开，支架许可待定。
