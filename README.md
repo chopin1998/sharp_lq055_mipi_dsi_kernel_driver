@@ -2,6 +2,11 @@
 
 **Sharp LQ055 × MYIR MYD-LR3576**　/　1920 × 1080　/　60 Hz　/　Debian + XFCE
 
+<p align="center">
+  <img src="docs/sharp-front.png" width="48%" alt="Sharp 横屏与 RK3576 开发板的左前方装配渲染图">
+  <img src="docs/sharp-rear.png" width="48%" alt="后侧视角的弧形屏框、双支臂、转接板和排线护罩">
+</p>
+
 屏幕 60 块，还包邮。RK3576 开发板 300 块捡的。两件大头加起来 **360 块**，转接板、排线和支架另算。
 
 买回来往桌上一摆，屏幕拖着一条 39 针的软排线，板上留了个 30 针的 J5。中间差的这一小段，最后画了一块 PCB，写了个 Linux 驱动，顺手把屏幕也立了起来。
