@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# MYD-LR3576 + Sharp LQ055, run as the XFCE desktop user over SSH.
+# MYD-LR3576 + Sharp LQ055, run as the desktop user over SSH.
 set -euo pipefail
 export DISPLAY=:0 XAUTHORITY="$HOME/.Xauthority" LC_ALL=C
 action=${1:-status}
 runtime=/run/user/$UID
-saved=$runtime/sharp-screen.brightness
+saved=$HOME/.local/state/sharp-screen/brightness
 light=/sys/class/backlight/backlight
 connectors=(/sys/class/drm/card*-DSI-1)
 panel=${connectors[0]}
 
 fail() { echo "$*" >&2; exit 1; }
-usage() { echo "Usage: screenctl [on|off|status|brightness [0-255]]" >&2; exit 2; }
+usage() { echo "Usage: screenctl [on|off|status|restore|brightness [0-255]|-b [0-255]]" >&2; exit 2; }
 case "$action" in
-    on|off|status) (( $# <= 1 )) || usage ;;
-    brightness) (( $# <= 2 )) || usage ;;
+    on|off|status|restore) (( $# <= 1 )) || usage ;;
+    brightness|-b) (( $# <= 2 )) || usage; action=brightness ;;
     *) usage ;;
 esac
 
@@ -23,6 +23,13 @@ flock -w 10 9 || fail "Display busy"
 maximum=$(<"$light/max_brightness")
 valid_level() {
     [[ $1 =~ ^(0|[1-9][0-9]{0,2})$ ]] && (( $1 <= maximum ))
+}
+remember() {
+    local tmp
+    mkdir -p "${saved%/*}"
+    tmp=$(mktemp "$saved.XXXXXX")
+    printf '%s\n' "$1" > "$tmp"
+    mv -f "$tmp" "$saved"
 }
 set_level() {
     [[ $(<"$light/bl_power") == 0 ]] || fail "Panel handshake incomplete; backlight disabled"
@@ -41,22 +48,65 @@ if [[ $action == brightness && $# == 1 ]]; then
     exit 0
 fi
 
-if [[ $action == brightness ]]; then
+if [[ $action == restore ]]; then
+    [[ -f $saved ]] || exit 0
+    level=$(<"$saved")
+    valid_level "$level" || fail "Invalid saved brightness"
+    for ((i=0;i<50;i++)); do
+        [[ $(<"$panel/enabled") == enabled && $(<"$light/bl_power") == 0 ]] && break
+        sleep 0.1
+    done
+    [[ $(<"$panel/enabled") == enabled ]] || fail "Panel not ready"
+    set_level "$level"
+elif [[ $action == brightness ]]; then
     valid_level "$2" || usage
     [[ $state == enabled ]] || fail "Panel is off. Run screenctl on first."
     set_level "$2"
+    remember "$2"
 elif [[ $action == on || $action == off ]]; then
-    layout=$(xrandr --current)
-    if grep -v '^DSI-1 ' <<<"$layout" | grep -E '^[^ ]+ connected (primary )?[0-9]+x' >/dev/null; then
-        fail "Another output is active. This profile requires DSI-1 alone."
+    backend=x11
+    vt=$(cat /sys/class/tty/tty0/active)
+    if [[ -r "$runtime/sharp-labwc-display" && -r "$runtime/sharp-labwc-vt" && $(<"$runtime/sharp-labwc-vt") == "$vt" ]]; then
+        export WAYLAND_DISPLAY=$(<"$runtime/sharp-labwc-display")
+        export XDG_RUNTIME_DIR="$runtime"
+        [[ -S "$runtime/$WAYLAND_DISPLAY" ]] || fail "Labwc socket unavailable"
+        backend=labwc
+    elif [[ $vt == tty8 && -S "$runtime/sharp-power.sock" ]]; then
+        [[ -S "$runtime/sharp-power.sock" ]] || fail "Weston power socket not available"
+        backend=weston
+    else
+        layout=$(xrandr --current)
+        if grep -v '^DSI-1 ' <<<"$layout" | grep -E '^[^ ]+ connected (primary )?[0-9]+x' >/dev/null; then
+            fail "Another output is active. This profile requires DSI-1 alone."
+        fi
     fi
+    switch_output() {
+        if [[ $backend != x11 ]]; then
+            if [[ $backend == labwc ]]; then
+                timeout 5 wlopm "--$action" DSI-1
+            else
+                python3 "$HOME/.local/share/sharp-weston/power.py" "$action"
+            fi
+            for i in {1..75}; do
+                if [[ $(<"$panel/enabled") == "$1" && $(<"$light/bl_power") == "$2" ]]; then
+                    sleep 0.15
+                    return
+                fi
+                sleep 0.06
+            done
+            fail "Wayland power transition timed out"
+        elif [[ $action == off ]]; then
+            xrandr --fb 1920x1080 --output DSI-1 --off
+        else
+            xrandr --fb 1920x1080 --output DSI-1 --mode 1080x1920 --rotate left
+        fi
+    }
     if [[ $action == off && $state == enabled ]]; then
         # Snapshot even direct sysfs changes. Repeated off must preserve the snapshot.
-        printf '%s\n' "$level" > "$saved.tmp"
-        mv -f "$saved.tmp" "$saved"
-        xrandr --fb 1920x1080 --output DSI-1 --off
+        remember "$level"
+        switch_output disabled 4
     elif [[ $action == on && $state == disabled ]]; then
-        xrandr --fb 1920x1080 --output DSI-1 --mode 1080x1920 --rotate left
+        switch_output enabled 0
         # DRM completes panel enable synchronously and initializes brightness to 11.
         [[ $(<"$panel/enabled") == enabled ]] || fail "DSI-1 failed to enable"
         set_level "$level"
@@ -75,7 +125,7 @@ elif [[ "$state" == enabled && "$power" == 0 && ( ( "$duty" -gt 0 && "$brightnes
     result=on
 fi
 echo "$result | DSI-1 $state | bl_power=$power | PWM duty=${duty}ns | brightness setting=$brightness/$maximum"
-if [[ "$result" == unknown || ( "$action" != brightness && "$action" != status && "$result" != "$action" ) ]]; then
+if [[ "$result" == unknown || ( "$action" != brightness && "$action" != status && "$action" != restore && "$result" != "$action" ) ]]; then
     echo "Unexpected panel/backlight state. Check sudo dmesg | grep panel-sharp" >&2
     exit 1
 fi

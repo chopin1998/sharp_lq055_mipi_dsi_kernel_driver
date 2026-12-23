@@ -1,6 +1,6 @@
 # 60 块包邮的夏普屏，接上 300 块捡漏的 RK3576
 
-**Sharp LQ055 × MYIR MYD-LR3576**　/　1920 × 1080　/　60 Hz　/　Debian + XFCE
+**Sharp LQ055 × MYIR MYD-LR3576**　/　1920 × 1080　/　60 Hz　/　Debian + LXQt / Wayland
 
 <p align="center">
   <img src="docs/sharp-front.png" width="48%" alt="Sharp 横屏与 RK3576 开发板的左前方装配渲染图">
@@ -22,7 +22,7 @@ RK3576 ── J5 ── 30P FFC ── J1 [ 转接板 ] J2 ── 39P FPC ──
                               └── 双路 LED 背光
 ```
 
-图像走四条 MIPI DSI 数据通道，RGB888。屏幕天生是竖的，原生 1080 × 1920，实机跑到 60.05 Hz。装到板子上横着用，在 XFCE 里向左转 90°，正好一块 1080p 小桌面。
+图像走四条 MIPI DSI 数据通道，RGB888。屏幕天生是竖的，原生 1080 × 1920，实机跑到 60.05 Hz。装到板子上横着用，在 Labwc 里向左转 90°，正好一块 1080p 小桌面。
 
 开机时，驱动先读 I²C4 上的偏置芯片，再趁视频流还没开始，问屏幕要一次电源状态。这是实机启动日志里的两行。
 
@@ -69,7 +69,7 @@ sha256sum -c SHA256SUMS
 sudo install -m 755 scripts/screenctl /usr/local/bin/screenctl
 ```
 
-用登录 XFCE 的用户连上 SSH，就能直接控制屏幕。
+用登录桌面的同一个用户连上 SSH，就能直接控制屏幕。
 
 ```sh
 screenctl brightness 9    # 调到 9 档
@@ -87,9 +87,25 @@ ssh marco@myd-lr3576-debian.local screenctl brightness 11
 
 亮屏时可设 **0–255**。设成 0 会保留视频输出，背光熄灭。若关屏前设的是 0，唤醒后也会恢复到 0，用 `screenctl brightness 11` 就能点亮。
 
-关屏时脚本从 sysfs 读取实际设定值，存到 `/run/user/$UID/sharp-screen.brightness`。直接写 sysfs 改过的亮度也会记住。关屏期间可查询上次的档位，修改前请先唤醒。同一桌面会话内断开 SSH 再连接仍有效，重启后回到驱动初始值。唤醒时驱动先以 11 档点亮，随后脚本恢复上次的值。
+### 重启后恢复亮度
 
-脚本使用 XFCE/X11 的 `:0` 和 `DSI-1`，通过 `xrandr` 向左旋转 90°。其他显示器正在输出时会拒绝开关屏。当前用户需要能通过 `sudo -n` 用 `cat` 读取 `/sys/kernel/debug/pwm`、用 `tee` 写入 `/sys/class/backlight/backlight/brightness`。
+`screenctl -b 100` 和 `screenctl brightness 100` 一样，调完就把数值写进 **`~/.local/state/sharp-screen/brightness`**。文件里只有一行数字。直接写 `/sys` 不会更新这个文件，但执行 `screenctl off` 时会再读一次实际亮度并保存。关屏后可以查亮度，要调亮度先运行 `screenctl on`。
+
+驱动上电时先点到 11 档。桌面启动后运行 `screenctl restore`，等面板就绪再恢复上次的亮度。第一次用还没有记录时，脚本会保留当前亮度。**如果保存的是 0，登录后背光也会熄灭**，可以通过 SSH 执行 `screenctl -b 100` 重新点亮。
+
+这块板用 LXQt + Labwc 自动登录。把下面三行放进 `~/.config/labwc-lxqt/autostart`，排在 `wlr-randr` 设置横屏之后、`exec lxqt-session` 之前。已有的行不用重复加。
+
+```sh
+echo tty10 > "$XDG_RUNTIME_DIR/sharp-labwc-vt"
+echo "$WAYLAND_DISPLAY" > "$XDG_RUNTIME_DIR/sharp-labwc-display"
+/usr/local/bin/screenctl restore
+```
+
+前两行让 SSH 下的 `screenctl on/off` 找到 Labwc 会话，开关屏需要安装 `wlopm`。这里用的是 `tty10`，其他机器可在桌面终端用 `cat /sys/class/tty/tty0/active` 核对。只想恢复亮度，加最后一行就够了。
+
+X11 下把 `/usr/local/bin/screenctl restore` 加到桌面自启动项即可。开关屏走 `xrandr`，按 `:0` 和单屏 `DSI-1` 配置，唤醒时向左旋转 90°。
+
+桌面用户需要能通过 `sudo -n` 用 `cat` 读取 `/sys/kernel/debug/pwm`、用 `tee` 写入 `/sys/class/backlight/backlight/brightness`。可先在 SSH 里运行 `screenctl restore`，再用 `screenctl status` 核对亮度和 PWM。
 
 ## 用 /sys 调亮度
 
