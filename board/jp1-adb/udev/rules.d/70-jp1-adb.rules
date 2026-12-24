@@ -1,0 +1,2 @@
+# MYB-LR3576-E JP1: only OTG0 in peripheral mode exposes this UDC.
+SUBSYSTEM=="udc", KERNEL=="23000000.usb", ACTION=="add|change", TAG+="systemd", ENV{SYSTEMD_ALIAS}+="/sys/subsystem/udc/devices/23000000.usb", ENV{SYSTEMD_WANTS}+="usbdevice.service"

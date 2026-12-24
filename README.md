@@ -140,3 +140,7 @@ sudo cat /sys/kernel/debug/pwm
 ---
 
 面板驱动采用 GPL-2.0-only。FreeCAD 支架源文件已公开，支架许可待定。
+
+## 板子上的另一个小改动
+
+[让 ADB 跟着 JP1 自动启停](board/jp1-adb/)。上面的 USB 口切到 Host，米尔自带的 adbd 还在反复重试，内核日志每秒刷一遍。加两份配置就能解决，和屏幕驱动分开安装。
